@@ -1,93 +1,114 @@
-<!doctype html>
-<html lang="en-CA">
+<!DOCTYPE html>
+<html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Goldie's Blackjack</title>
-<meta name="description" content="Play Goldie's Blackjack in your browser. Free play chips only — no real-money gambling.">
-<style>
-*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:radial-gradient(ellipse at 50% 30%,#1d7a4f,#0b4d31 65%,#06351f);color:#fff;min-height:100vh}
-main{max-width:880px;margin:0 auto;padding:28px 18px 44px;text-align:center}
-h1{margin:0;font-size:clamp(2rem,6vw,3.4rem);letter-spacing:.02em;color:#ffe08a;text-shadow:0 2px 10px rgba(0,0,0,.45)}
-.sub{opacity:.92;margin:8px 0 22px}
-.panel{background:rgba(0,0,0,.22);border:1px solid rgba(255,255,255,.18);border-radius:20px;padding:18px;margin:16px 0;box-shadow:0 12px 30px rgba(0,0,0,.25)}
-h2{margin:0 0 10px;font-size:1rem;text-transform:uppercase;letter-spacing:.14em;color:#ffe08a}
-.hand{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;min-height:118px;align-items:center}
-.card{width:78px;height:110px;background:#fff;color:#18212b;border-radius:10px;display:flex;flex-direction:column;justify-content:space-between;padding:8px;text-align:left;font-weight:800;font-size:1.25rem;box-shadow:0 6px 14px rgba(0,0,0,.35)}
-.card .suit{font-size:1.9rem;text-align:center}.card .bottom{align-self:flex-end;transform:rotate(180deg)}
-.card.red{color:#c62828}.card.back{background:repeating-linear-gradient(45deg,#7b1e2b 0 10px,#a5273a 10px 20px);border:5px solid #fff;color:#fff;align-items:center;justify-content:center;font-size:2rem}
-.total{font-weight:700;margin-top:8px;min-height:1.4em}
-#message{font-size:clamp(1.15rem,3vw,1.5rem);font-weight:800;min-height:1.5em;margin:18px 0 6px}
-.stats{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;font-weight:700}.stats span{background:rgba(255,255,255,.13);padding:8px 14px;border-radius:999px}
-.controls{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px}
-button{font:inherit;font-weight:800;border:0;border-radius:999px;padding:13px 24px;cursor:pointer;background:#ffd34d;color:#3a2a00;box-shadow:0 5px 0 #b98a00}
-button:hover:not(:disabled){filter:brightness(1.06)}button:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
-button.secondary{background:#fff;color:#0b4d31;box-shadow:0 5px 0 #9db8aa}
-button.bet{background:#173f2c;color:#fff;box-shadow:0 5px 0 #0a2618;border:2px solid rgba(255,255,255,.35);padding:10px 18px}
-button.bet[aria-pressed="true"]{background:#ffd34d;color:#3a2a00}
-footer{opacity:.85;font-size:.9rem;margin-top:24px;line-height:1.5}
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Goldie's Blackjack</title>
+  <link rel="icon" href="data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b2a1e'/%3E%3Ctext x='16' y='23' font-family='system-ui,-apple-system,sans-serif' font-weight='800' font-size='22' text-anchor='middle' fill='%23d9b25f'%3E%E2%99%A0%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="learn.css">
+  <link rel="stylesheet" href="redesign.css">
 </head>
-<body>
-<main>
-<h1>♠️ Goldie's Blackjack ♥️</h1>
-<p class="sub">Beat the dealer to 21. Blackjack pays 3:2. Dealer stands on 17.</p>
-<div class="stats" aria-live="polite"><span>Chips: <b id="chips">1000</b></span><span>Bet: <b id="betLabel">50</b></span><span>Wins: <b id="wins">0</b></span></div>
-<section class="panel"><h2>Dealer</h2><div class="hand" id="dealerHand"></div><div class="total" id="dealerTotal"></div></section>
-<section class="panel"><h2>Your hand</h2><div class="hand" id="playerHand"></div><div class="total" id="playerTotal"></div></section>
-<p id="message" aria-live="polite">Choose your bet, then deal.</p>
-<div class="controls" id="betControls" aria-label="Choose bet">
-<button class="bet" data-bet="25">25</button><button class="bet" data-bet="50" aria-pressed="true">50</button><button class="bet" data-bet="100">100</button><button class="bet" data-bet="250">250</button>
-</div>
-<div class="controls">
-<button id="deal">Deal</button><button id="hit" class="secondary" disabled>Hit</button><button id="stand" class="secondary" disabled>Stand</button><button id="double" class="secondary" disabled>Double</button><button id="reset" class="secondary">Reset chips</button>
-</div>
-<footer>Free-play game for entertainment only. Chips have no cash value and no real-money gambling is offered.<br>Privacy: <a href="https://jjj888.github.io/goldies-blackjack-privacy/" style="color:#ffe08a">Goldie's Blackjack privacy policy</a></footer>
-</main>
-<script>
-const suits=[['♠',false],['♥',true],['♦',true],['♣',false]];
-const ranks=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
-let deck=[],player=[],dealer=[],chips=1000,bet=50,wager=0,wins=0,playing=false,reveal=false;
-const $=id=>document.getElementById(id);
-function newDeck(){deck=[];for(let d=0;d<4;d++)for(const [suit,red] of suits)for(const rank of ranks)deck.push({rank,suit,red});for(let i=deck.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]];}}
-function draw(){if(deck.length<20)newDeck();return deck.pop();}
-function value(hand){let total=0,aces=0;for(const c of hand){if(c.rank==='A'){aces++;total+=11;}else if(['K','Q','J'].includes(c.rank))total+=10;else total+=Number(c.rank);}while(total>21&&aces){total-=10;aces--;}return total;}
-function cardHtml(c,hidden){if(hidden)return '<div class="card back" aria-label="Hidden dealer card">?</div>';return '<div class="card'+(c.red?' red':'')+'"><span>'+c.rank+c.suit+'</span><span class="suit">'+c.suit+'</span><span class="bottom">'+c.rank+c.suit+'</span></div>';}
-function render(){
- $('chips').textContent=chips;$('betLabel').textContent=playing?wager:bet;$('wins').textContent=wins;
- $('playerHand').innerHTML=player.map(c=>cardHtml(c,false)).join('')||'<span>Your cards will appear here.</span>';
- $('dealerHand').innerHTML=dealer.map((c,i)=>cardHtml(c,i===1&&!reveal)).join('')||'<span>Dealer cards will appear here.</span>';
- $('playerTotal').textContent=player.length?'Total: '+value(player):'';
- $('dealerTotal').textContent=dealer.length?(reveal?'Total: '+value(dealer):'Showing: '+value([dealer[0]])):'';
- $('deal').disabled=playing;$('hit').disabled=!playing;$('stand').disabled=!playing;
- $('double').disabled=!playing||player.length!==2||chips<wager;
- document.querySelectorAll('.bet').forEach(b=>{b.disabled=playing;b.setAttribute('aria-pressed',String(Number(b.dataset.bet)===bet));});
-}
-function end(text,payout){playing=false;reveal=true;chips+=payout;if(payout>wager)wins++;if(chips<=0){chips=1000;text+=' You are out of chips, so here are 1,000 fresh free chips.';}$('message').textContent=text;render();}
-function settle(){
- const p=value(player),d=value(dealer);
- if(p>21)return end('Bust with '+p+'. Dealer wins.',0);
- if(d>21)return end('Dealer busts with '+d+'. You win '+wager+' chips!',wager*2);
- if(p>d)return end('You win '+p+' to '+d+'!',wager*2);
- if(p<d)return end('Dealer wins '+d+' to '+p+'.',0);
- return end('Push at '+p+'. Your bet is returned.',wager);
-}
-function dealerPlay(){reveal=true;while(value(dealer)<17)dealer.push(draw());settle();}
-$('deal').onclick=()=>{
- if(bet>chips){$('message').textContent='That bet is more than your chips. Choose a smaller bet or reset.';return;}
- wager=bet;chips-=wager;player=[draw(),draw()];dealer=[draw(),draw()];playing=true;reveal=false;
- const p=value(player),d=value(dealer);
- if(p===21&&d===21)return end('Both have Blackjack. Push — your bet is returned.',wager);
- if(p===21)return end('Blackjack! You win '+Math.floor(wager*1.5)+' chips.',wager+Math.floor(wager*1.5));
- if(d===21)return end('Dealer has Blackjack.',0);
- $('message').textContent='Your move: hit, stand, or double.';render();
-};
-$('hit').onclick=()=>{player.push(draw());const p=value(player);if(p>21)settle();else if(p===21)dealerPlay();else{$('message').textContent='You have '+p+'. Hit or stand?';render();}};
-$('stand').onclick=dealerPlay;
-$('double').onclick=()=>{chips-=wager;wager*=2;player.push(draw());if(value(player)>21)settle();else dealerPlay();};
-$('reset').onclick=()=>{if(playing)return;chips=1000;wins=0;player=[];dealer=[];$('message').textContent='Chips reset to 1,000. Choose your bet, then deal.';render();};
-document.querySelectorAll('.bet').forEach(b=>b.onclick=()=>{bet=Number(b.dataset.bet);render();});
-newDeck();render();
-</script>
+<body data-phase="betting" data-mood="idle" data-lang="en" data-mode="play">
+  <div class="container">
+    <!-- 01 开局：首屏选模式（无存档模式时展示；选模式后隐藏；学习卡仅入口） -->
+    <div id="open-card" class="open-card" style="display:none;">
+      <img class="open-dog" src="assets/dealer/dealer-idle.webp" alt="" width="112" height="112">
+      <h1 class="brand" data-i18n="brand">Goldie's Blackjack</h1>
+      <div id="openBalance" class="chip-badge" role="region">50,000</div>
+      <p class="sub" data-i18n="sub">Pick a mode: Play = real deal; Practice = teaching hints on every decision.</p>
+      <button id="spkOpen" class="spk spk-open" aria-label="全开"></button>
+      <div class="open-buttons">
+        <button class="big" id="openPlay" data-i18n="modePlay">Play</button>
+        <button class="big" id="openPractice" data-i18n="modePractice">Practice</button>
+        <button class="big" id="openLearn" data-i18n="modeLearn">Learn</button>
+      </div>
+      <div id="gameVersion" role="region"></div>
+    </div>
+
+    <!-- 02 下注：顶栏两行——第一行余额胶囊 + 礼盒图标（角标）+ 语言；
+         第二行整行三段模式切换（开局 / 练习局 / 学习） -->
+    <header class="hud">
+      <div id="chips" class="chip-badge" role="region">50,000</div>
+      <button id="boxBtn" data-i18n="boxBtn" data-i18n-attr="aria-label"><span data-i18n="boxBtn">Gift box</span> <span id="boxCount" class="box-badge">0</span></button>
+      <button id="spkTop" class="spk" aria-label="全开"></button>
+      <button id="rebuy" style="display:none;" data-i18n="rebuy">Rebuy 50,000</button>
+      <button id="langBtn" data-i18n="langZh">中</button>
+    </header>
+    <div class="toolbar" id="modeBar">
+      <button class="seg" data-mode="play" data-i18n="modePlay">Play</button>
+      <button class="seg" data-mode="practice" data-i18n="modePractice">Practice</button>
+      <button class="seg" data-mode="learn" data-i18n="modeLearn">Learn</button>
+      <div id="stats" aria-label="decision accuracy">0/0</div>
+    </div>
+
+    <section class="table" data-i18n="tableLabel" data-i18n-attr="aria-label">
+      <div id="dealer">
+        <button id="dogBtn" class="dog" data-i18n="dogLabel" data-i18n-attr="aria-label">
+          <picture class="m-idle"><source srcset="assets/dealer/dealer-idle.webp" type="image/webp"><img src="assets/dealer/dealer-idle.webp" alt="" width="72" height="72"></picture>
+          <picture class="m-tease"><source srcset="assets/dealer/dealer-tease.webp" type="image/webp"><img src="assets/dealer/dealer-tease.webp" alt="" width="72" height="72"></picture>
+          <picture class="m-bust"><source srcset="assets/dealer/dealer-bust.webp" type="image/webp"><img src="assets/dealer/dealer-bust.webp" alt="" width="72" height="72"></picture>
+          <picture class="m-win"><source srcset="assets/dealer/dealer-win.webp" type="image/webp"><img src="assets/dealer/dealer-win.webp" alt="" width="72" height="72"></picture>
+          <span class="badge"></span>
+        </button>
+        <div id="dealer-points" class="capsule points" role="region">Dealer</div>
+        <div id="bubble" aria-hidden="true"></div>
+        <div class="hand" id="dealer-hand" data-n="0"></div>
+      </div>
+      <div class="strip">
+        <div id="felt" class="felt" data-i18n="felt">4 decks • Dealer stands on all 17s • Blackjack pays 3:2 • No split / insurance / surrender</div>
+        <div id="result" class="result"><span class="result-text"></span><span class="result-amt"></span></div>
+      </div>
+      <div id="player">
+        <div id="player-points" class="capsule points" role="region">Player</div>
+        <div id="player-bet" class="capsule bet" role="region">Bet</div>
+        <div class="hand" id="player-hand" data-n="0"></div>
+      </div>
+    </section>
+
+    <div id="controls">
+      <div id="hint" role="alert" aria-live="polite"></div>
+      <div class="chip-row">
+        <button class="chip" value="1000" data-i18n="chip1000">1000</button>
+        <button class="chip" value="5000" data-i18n="chip5000">5000</button>
+        <button class="chip" value="10000" data-i18n="chip10000" aria-label="10000">10K</button>
+        <button class="chip" value="25000" data-i18n="chip25000" aria-label="25000">25K</button>
+      </div>
+      <div class="action-row">
+        <button id="clear-bet" data-i18n="clear">Clear</button>
+        <button id="deal" data-i18n="deal">Deal</button>
+        <button id="hit"><span class="btn-text" data-i18n="hit">Hit</span><span class="btn-sub" data-i18n="hitSub">Take another card</span></button>
+        <button id="stand"><span class="btn-text" data-i18n="stand">Stand</span><span class="btn-sub" data-i18n="standSub">Stand pat</span></button>
+        <button id="double"><span class="btn-text" data-i18n="double">Double</span><span class="btn-sub" data-i18n="doubleSub">Double your bet</span></button>
+        <button id="hintBtn" data-i18n="hintBtn">Hint</button>
+      </div>
+      <div class="settle-row" id="settleRow" style="display:none;">
+        <button id="betAgain" data-i18n="betAgain">Play again · Same bet</button>
+        <button id="changeBet" data-i18n="changeBet">Change bet</button>
+      </div>
+    </div>
+
+    <div id="saveWarn" role="alert" aria-hidden="true">
+      <span id="saveWarnMsg"></span>
+      <button id="saveRetry" data-i18n="saveRetry" style="display:none;"></button>
+    </div>
+
+    <!-- 05 礼盒弹窗：档位 + 大号金额 + 剩余盒数，约 3 秒摇晃 + 数字滚动揭晓 -->
+    <div id="boxReveal" class="box-reveal" aria-hidden="true" tabindex="-1">
+      <div class="box-reveal-inner">
+        <div id="boxTier" class="box-tier"></div>
+        <div id="boxAmt" class="box-amt">+0</div>
+        <div id="boxLeft" class="box-left"></div>
+        <button id="boxClose" data-i18n="boxClose">OK</button>
+      </div>
+    </div>
+  </div>
+  <!-- Learn mode: full-screen layer, opened from the Learn tab / opening card -->
+  <div id="learn" class="learn" hidden></div>
+  <script src="i18n.js"></script>
+  <script src="game.js"></script>
+  <script src="audio.js"></script>
+  <script src="learn.js"></script>
 </body>
+
 </html>
